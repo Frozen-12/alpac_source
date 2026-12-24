@@ -7,6 +7,17 @@ import (
 	"reflect"
 )
 
+// ensureStatsDeferred keeps JacRed's stats worker from scanning the whole FDB
+// and rebuilding its multi-GB gzip torrent index on every start/interval.
+// StatsCollector defers when Data/tracks exists and has no subdirectories
+// (IsTrackIndexReadyForStats == false), so a single marker subdirectory makes
+// that check permanently false. Recreated on every start, including after a
+// fresh FDB bootstrap that wiped Data/.
+func ensureStatsDeferred(homeDir string) error {
+	dir := filepath.Join(homeDir, "Data", "tracks", ".stats-deferred")
+	return os.MkdirAll(dir, 0o755)
+}
+
 // ensureInitConf makes {homeDir}/init.conf agree with our Config. The file is
 // jacred's hot-reloaded JSON config. Strategy: start from the existing file
 // (or the Data/init.conf template shipped in the DB archive, or an empty map)

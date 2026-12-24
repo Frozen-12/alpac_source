@@ -369,3 +369,27 @@ func TestBootstrapDBSkipsWhenStamped(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestEnsureStatsDeferredRecreatesMarker(t *testing.T) {
+	home := t.TempDir()
+	if err := ensureStatsDeferred(home); err != nil {
+		t.Fatal(err)
+	}
+	marker := filepath.Join(home, "Data", "tracks", ".stats-deferred")
+	if st, err := os.Stat(marker); err != nil || !st.IsDir() {
+		t.Fatalf("marker missing after first call: %v", err)
+	}
+	// Simulate a wiped Data/ tree (fresh bootstrap).
+	if err := os.RemoveAll(filepath.Join(home, "Data")); err != nil {
+		t.Fatal(err)
+	}
+	if err := ensureStatsDeferred(home); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := os.Stat(marker); err != nil || !st.IsDir() {
+		t.Fatalf("marker not recreated after wipe: %v", err)
+	}
+	if err := ensureStatsDeferred(home); err != nil {
+		t.Fatalf("idempotent call failed: %v", err)
+	}
+}

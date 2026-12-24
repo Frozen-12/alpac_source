@@ -193,6 +193,10 @@ func (m *Manager) Start(ctx context.Context) error {
 			return
 		}
 
+		if err := ensureStatsDeferred(m.cfg.HomeDir); err != nil {
+			log.Warn().Err(err).Msg("jacred: stats deferral marker failed")
+		}
+
 		m.setStage("running", "")
 		go m.healthLoop(ctx)
 		if strings.TrimSpace(m.cfg.SyncAPI) == "" {
